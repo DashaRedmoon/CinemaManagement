@@ -1,0 +1,8 @@
+# Результаты сборки
+[Bb]in/
+[Oo]bj/
+
+# Служебные файлы Visual Studio
+.vs/
+*.user
+*.suo

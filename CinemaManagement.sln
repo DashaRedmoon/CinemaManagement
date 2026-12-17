@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36127.28 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CinemaManagement", "CinemaManagement.csproj", "{A7AD589B-28FF-442B-9F7E-C37783E69391}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A7AD589B-28FF-442B-9F7E-C37783E69391}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A7AD589B-28FF-442B-9F7E-C37783E69391}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A7AD589B-28FF-442B-9F7E-C37783E69391}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A7AD589B-28FF-442B-9F7E-C37783E69391}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {CD979ACA-8BB9-4496-885D-C8572E5DFE00}
+	EndGlobalSection
+EndGlobal
