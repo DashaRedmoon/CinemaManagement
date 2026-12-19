@@ -1,12 +1,27 @@
-﻿// Курсовая работа по дисциплине «Технологии программирования»
-// Тема: «Система управления кинотеатром»
-// Выполнила: Хрустель Дарья, группа 2121у
+﻿using System;
+using CinemaManagement.Helpers;
 
-class Program
+namespace CinemaManagement
 {
-    static void Main()
+    class Program
     {
-        Console.WriteLine("Система управления кинотеатром");
-        Console.WriteLine("Каркас проекта. Функциональность добавляется по шагам.");
+        static void Main(string[] args)
+        {
+            Console.WriteLine("=== Проверка безопасного ввода ===");
+            Console.WriteLine("Попробуй ввести 'абракадабру' вместо числа — программа должна попросить повторить ввод.");
+            Console.WriteLine();
+
+            string movieTitle = InputHelper.ReadNonEmptyString("Название фильма: ");
+            int duration = InputHelper.ReadInt("Длительность в минутах (от 30 до 300): ", 30, 300);
+            decimal price = InputHelper.ReadDecimal("Базовая цена билета (руб.): ", 1);
+            DateTime startTime = InputHelper.ReadDateTime("Дата и время сеанса (например, 25.12.2025 18:30): ");
+
+            Console.WriteLine();
+            Console.WriteLine("Вы ввели:");
+            Console.WriteLine($"Фильм: {movieTitle}");
+            Console.WriteLine($"Длительность: {duration} мин");
+            Console.WriteLine($"Цена: {price} руб.");
+            Console.WriteLine($"Сеанс: {startTime:dd.MM.yyyy HH:mm}");
+        }
     }
 }
