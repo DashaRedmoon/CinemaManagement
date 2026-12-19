@@ -1,10 +1,15 @@
-﻿namespace CinemaManagement.Models
+﻿using System.Text.Json.Serialization;
+
+namespace CinemaManagement.Models
 {
     /// <summary>
     /// Киносеанс: какой фильм, в каком зале, когда, и базовая цена билета.
     /// Класс абстрактный: напрямую его создавать нельзя,
     /// только конкретные виды сеансов (обычный, ночной) ниже.
     /// </summary>
+    [JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
+    [JsonDerivedType(typeof(StandardSession), "standard")]
+    [JsonDerivedType(typeof(NightSession), "night")]
     public abstract class Session
     {
         private int _id;

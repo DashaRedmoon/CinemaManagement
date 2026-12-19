@@ -1,5 +1,8 @@
 ﻿using System;
 using CinemaManagement.Helpers;
+using CinemaManagement.Models;
+using CinemaManagement.Storage;
+using System.IO;
 
 namespace CinemaManagement
 {
@@ -7,21 +10,40 @@ namespace CinemaManagement
     {
         static void Main(string[] args)
         {
-            Console.WriteLine("=== Проверка безопасного ввода ===");
-            Console.WriteLine("Попробуй ввести 'абракадабру' вместо числа — программа должна попросить повторить ввод.");
-            Console.WriteLine();
+            Console.WriteLine("=== Проверка сохранения в JSON ===");
 
-            string movieTitle = InputHelper.ReadNonEmptyString("Название фильма: ");
-            int duration = InputHelper.ReadInt("Длительность в минутах (от 30 до 300): ", 30, 300);
-            decimal price = InputHelper.ReadDecimal("Базовая цена билета (руб.): ", 1);
-            DateTime startTime = InputHelper.ReadDateTime("Дата и время сеанса (например, 25.12.2025 18:30): ");
+            // Данные храним в профиле пользователя: C:\Users\<имя>\AppData\Roaming\CinemaManagement
+            // Так они не пропадут при пересборке проекта и не зависят от того, как запущена программа.
+            string dataFolder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "CinemaManagement");
+            Directory.CreateDirectory(dataFolder); // создаст папку, если её ещё нет
 
+            var storage = new DataStorage(Path.Combine(dataFolder, "cinema_data.json"));
+
+            // 1. Создаём тестовые данные и сохраняем их в файл
+            var data = new AppData();
+            data.Movies.Add(new Movie { Id = 1, Title = "Мстители: Доктор Дум", Genre = "Фантастика", Description = "Захватывающее продолжение истории", DurationMinutes = 136 });
+            data.Halls.Add(new Hall { Id = 1, Name = "Зал 1", Rows = 5, SeatsPerRow = 8 });
+            data.Sessions.Add(new StandardSession { Id = 1, MovieId = 1, HallId = 1, StartTime = new DateTime(2026, 12, 25, 18, 30, 0), BasePrice = 300m });
+            data.Sessions.Add(new NightSession { Id = 2, MovieId = 1, HallId = 1, StartTime = new DateTime(2026, 12, 25, 23, 45, 0), BasePrice = 300m });
+
+            if (storage.Save(data))
+            {
+                Console.WriteLine("Данные сохранены в файл cinema_data.json");
+            }
+
+            // 2. Загружаем их обратно и печатаем
+            AppData loaded = storage.Load();
             Console.WriteLine();
-            Console.WriteLine("Вы ввели:");
-            Console.WriteLine($"Фильм: {movieTitle}");
-            Console.WriteLine($"Длительность: {duration} мин");
-            Console.WriteLine($"Цена: {price} руб.");
-            Console.WriteLine($"Сеанс: {startTime:dd.MM.yyyy HH:mm}");
+            Console.WriteLine("Загружено из файла:");
+            Console.WriteLine("Фильмов: " + loaded.Movies.Count);
+            Console.WriteLine("Залов: " + loaded.Halls.Count);
+            Console.WriteLine("Сеансов: " + loaded.Sessions.Count);
+            foreach (Session session in loaded.Sessions)
+            {
+                Console.WriteLine(session);
+            }
         }
     }
 }
