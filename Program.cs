@@ -1,8 +1,10 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.IO;
 using CinemaManagement.Helpers;
+using CinemaManagement.Managers;
 using CinemaManagement.Models;
 using CinemaManagement.Storage;
-using System.IO;
 
 namespace CinemaManagement
 {
@@ -10,40 +12,111 @@ namespace CinemaManagement
     {
         static void Main(string[] args)
         {
-            Console.WriteLine("=== Проверка сохранения в JSON ===");
-
-            // Данные храним в профиле пользователя: C:\Users\<имя>\AppData\Roaming\CinemaManagement
-            // Так они не пропадут при пересборке проекта и не зависят от того, как запущена программа.
+            // Данные храним в профиле пользователя (C:\Users\<имя>\AppData\Roaming\CinemaManagement)
             string dataFolder = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "CinemaManagement");
-            Directory.CreateDirectory(dataFolder); // создаст папку, если её ещё нет
+            Directory.CreateDirectory(dataFolder);
 
             var storage = new DataStorage(Path.Combine(dataFolder, "cinema_data.json"));
+            AppData data = storage.Load();
 
-            // 1. Создаём тестовые данные и сохраняем их в файл
-            var data = new AppData();
-            data.Movies.Add(new Movie { Id = 1, Title = "Мстители: Доктор Дум", Genre = "Фантастика", Description = "Захватывающее продолжение истории", DurationMinutes = 136 });
-            data.Halls.Add(new Hall { Id = 1, Name = "Зал 1", Rows = 5, SeatsPerRow = 8 });
-            data.Sessions.Add(new StandardSession { Id = 1, MovieId = 1, HallId = 1, StartTime = new DateTime(2026, 12, 25, 18, 30, 0), BasePrice = 300m });
-            data.Sessions.Add(new NightSession { Id = 2, MovieId = 1, HallId = 1, StartTime = new DateTime(2026, 12, 25, 23, 45, 0), BasePrice = 300m });
+            var movieManager = new MovieManager(data, storage);
 
-            if (storage.Save(data))
+            Console.WriteLine("=== Система управления кинотеатром ===");
+            Console.WriteLine("Загружено из файла: фильмов " + data.Movies.Count
+                + ", залов " + data.Halls.Count
+                + ", сеансов " + data.Sessions.Count);
+
+            bool exit = false;
+            while (!exit)
             {
-                Console.WriteLine("Данные сохранены в файл cinema_data.json");
+                Console.WriteLine();
+                Console.WriteLine("========= ГЛАВНОЕ МЕНЮ =========");
+                Console.WriteLine("1. Фильмы");
+                Console.WriteLine("2. Залы");
+                Console.WriteLine("3. Сеансы");
+                Console.WriteLine("4. Билеты");
+                Console.WriteLine("0. Выход");
+                int choice = InputHelper.ReadInt("Выберите пункт меню: ", 0, 4);
+
+                Console.WriteLine();
+                switch (choice)
+                {
+                    case 1:
+                        MoviesMenu(movieManager);
+                        break;
+                    case 2:
+                    case 3:
+                    case 4:
+                        Console.WriteLine("Этот раздел появится в следующих шагах.");
+                        break;
+                    case 0:
+                        exit = true;
+                        break;
+                }
             }
 
-            // 2. Загружаем их обратно и печатаем
-            AppData loaded = storage.Load();
-            Console.WriteLine();
-            Console.WriteLine("Загружено из файла:");
-            Console.WriteLine("Фильмов: " + loaded.Movies.Count);
-            Console.WriteLine("Залов: " + loaded.Halls.Count);
-            Console.WriteLine("Сеансов: " + loaded.Sessions.Count);
-            foreach (Session session in loaded.Sessions)
+            Console.WriteLine("До свидания!");
+        }
+
+        static void MoviesMenu(MovieManager movieManager)
+        {
+            bool back = false;
+            while (!back)
             {
-                Console.WriteLine(session);
+                Console.WriteLine();
+                Console.WriteLine("========= ФИЛЬМЫ =========");
+                Console.WriteLine("1. Показать все фильмы");
+                Console.WriteLine("2. Добавить фильм");
+                Console.WriteLine("0. Назад");
+                int choice = InputHelper.ReadInt("Выберите пункт меню: ", 0, 2);
+
+                Console.WriteLine();
+                switch (choice)
+                {
+                    case 1:
+                        ShowAllMovies(movieManager);
+                        break;
+                    case 2:
+                        AddMovie(movieManager);
+                        break;
+                    case 0:
+                        back = true;
+                        break;
+                }
             }
+        }
+
+        static void ShowAllMovies(MovieManager movieManager)
+        {
+            List<Movie> movies = movieManager.GetAll();
+
+            if (movies.Count == 0)
+            {
+                Console.WriteLine("Фильмов пока нет. Добавьте первый фильм!");
+                return;
+            }
+
+            Console.WriteLine("Всего фильмов: " + movies.Count);
+            foreach (Movie movie in movies)
+            {
+                Console.WriteLine(movie);
+                Console.WriteLine("   Описание: " + movie.Description);
+            }
+        }
+
+        static void AddMovie(MovieManager movieManager)
+        {
+            Console.WriteLine("--- Добавление фильма ---");
+
+            string title = InputHelper.ReadNonEmptyString("Название: ");
+            string genre = InputHelper.ReadNonEmptyString("Жанр: ");
+            string description = InputHelper.ReadNonEmptyString("Описание: ");
+            int duration = InputHelper.ReadInt("Длительность в минутах (от 1 до 500): ", 1, 500);
+
+            Movie movie = movieManager.Add(title, genre, description, duration);
+            Console.WriteLine("Фильм добавлен: " + movie);
         }
     }
 }
