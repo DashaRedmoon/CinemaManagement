@@ -22,6 +22,7 @@ namespace CinemaManagement
             AppData data = storage.Load();
 
             var movieManager = new MovieManager(data, storage);
+            var hallManager = new HallManager(data, storage);
 
             Console.WriteLine("=== Система управления кинотеатром ===");
             Console.WriteLine("Загружено из файла: фильмов " + data.Movies.Count
@@ -47,6 +48,8 @@ namespace CinemaManagement
                         MoviesMenu(movieManager);
                         break;
                     case 2:
+                        HallsMenu(hallManager);
+                        break;
                     case 3:
                     case 4:
                         Console.WriteLine("Этот раздел появится в следующих шагах.");
@@ -117,6 +120,64 @@ namespace CinemaManagement
 
             Movie movie = movieManager.Add(title, genre, description, duration);
             Console.WriteLine("Фильм добавлен: " + movie);
+        }
+
+        static void HallsMenu(HallManager hallManager)
+        {
+            while (true)
+            {
+                Console.WriteLine();
+                Console.WriteLine("--- Залы ---");
+                Console.WriteLine("1. Показать все залы");
+                Console.WriteLine("2. Добавить зал");
+                Console.WriteLine("0. Назад");
+                int choice = InputHelper.ReadInt("Выбери действие: ", 0, 2);
+
+                if (choice == 0)
+                {
+                    return;
+                }
+                else if (choice == 1)
+                {
+                    ShowAllHalls(hallManager);
+                }
+                else if (choice == 2)
+                {
+                    AddHall(hallManager);
+                }
+            }
+        }
+
+        static void ShowAllHalls(HallManager hallManager)
+        {
+            List<Hall> halls = hallManager.GetAll();
+
+            Console.WriteLine();
+            if (halls.Count == 0)
+            {
+                Console.WriteLine("Залов пока нет.");
+                return;
+            }
+
+            Console.WriteLine("Список залов:");
+            foreach (Hall hall in halls)
+            {
+                Console.WriteLine(hall);
+            }
+        }
+
+        static void AddHall(HallManager hallManager)
+        {
+            Console.WriteLine();
+            Console.WriteLine("--- Добавление зала ---");
+
+            string name = InputHelper.ReadNonEmptyString("Название зала: ");
+            int rows = InputHelper.ReadInt("Количество рядов (от 1 до 30): ", 1, 30);
+            int seatsPerRow = InputHelper.ReadInt("Мест в ряду (от 1 до 30): ", 1, 30);
+
+            Hall hall = hallManager.Add(name, rows, seatsPerRow);
+
+            Console.WriteLine("Зал добавлен! Всего мест: " + hall.TotalSeats);
         }
     }
 }
