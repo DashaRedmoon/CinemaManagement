@@ -23,6 +23,7 @@ namespace CinemaManagement
 
             var movieManager = new MovieManager(data, storage);
             var hallManager = new HallManager(data, storage);
+            var sessionManager = new SessionManager(data, storage);
 
             Console.WriteLine("=== Система управления кинотеатром ===");
             Console.WriteLine("Загружено из файла: фильмов " + data.Movies.Count
@@ -51,6 +52,8 @@ namespace CinemaManagement
                         HallsMenu(hallManager);
                         break;
                     case 3:
+                        SessionsMenu(sessionManager, movieManager, hallManager);
+                        break;
                     case 4:
                         Console.WriteLine("Этот раздел появится в следующих шагах.");
                         break;
@@ -178,6 +181,181 @@ namespace CinemaManagement
             Hall hall = hallManager.Add(name, rows, seatsPerRow);
 
             Console.WriteLine("Зал добавлен! Всего мест: " + hall.TotalSeats);
+        }
+
+        static void SessionsMenu(SessionManager sessionManager, MovieManager movieManager, HallManager hallManager)
+        {
+            while (true)
+            {
+                Console.WriteLine();
+                Console.WriteLine("--- Сеансы ---");
+                Console.WriteLine("1. Показать расписание");
+                Console.WriteLine("2. Добавить сеанс");
+                Console.WriteLine("3. Найти сеансы фильма");
+                Console.WriteLine("0. Назад");
+                int choice = InputHelper.ReadInt("Выбери действие: ", 0, 3);
+
+                if (choice == 0)
+                {
+                    return;
+                }
+                else if (choice == 1)
+                {
+                    ShowSchedule(sessionManager);
+                }
+                else if (choice == 2)
+                {
+                    AddSession(sessionManager, movieManager, hallManager);
+                }
+                else if (choice == 3)
+                {
+                    FindSessionsByMovie(sessionManager, movieManager);
+                }
+            }
+        }
+
+        static void ShowSchedule(SessionManager sessionManager)
+        {
+            List<Session> sessions = sessionManager.GetSortedSchedule();
+
+            Console.WriteLine();
+            if (sessions.Count == 0)
+            {
+                Console.WriteLine("Сеансов пока нет. Добавьте первый сеанс!");
+                return;
+            }
+
+            Console.WriteLine("Расписание (по времени начала):");
+            foreach (Session session in sessions)
+            {
+                Console.WriteLine(sessionManager.GetDisplayString(session));
+            }
+        }
+
+        static void AddSession(SessionManager sessionManager, MovieManager movieManager, HallManager hallManager)
+        {
+            Console.WriteLine();
+            Console.WriteLine("--- Добавление сеанса ---");
+
+            // Выбор фильма: список на экран, номер проверяем до тех пор,
+            // пока пользователь не введёт номер существующего фильма
+            List<Movie> movies = movieManager.GetAll();
+            if (movies.Count == 0)
+            {
+                Console.WriteLine("Сначала добавьте хотя бы один фильм (раздел «Фильмы»).");
+                return;
+            }
+            Console.WriteLine("Доступные фильмы:");
+            foreach (Movie movie in movies)
+            {
+                Console.WriteLine(movie);
+            }
+
+            Movie selectedMovie = null;
+            while (selectedMovie == null)
+            {
+                int movieId = InputHelper.ReadInt("Номер фильма: ", 1, 999999);
+                selectedMovie = movieManager.GetById(movieId);
+                if (selectedMovie == null)
+                {
+                    Console.WriteLine("Фильма с таким номером нет. Попробуй ещё раз.");
+                }
+            }
+
+            // Выбор зала — так же, с проверкой
+            List<Hall> halls = hallManager.GetAll();
+            if (halls.Count == 0)
+            {
+                Console.WriteLine("Сначала добавьте хотя бы один зал (раздел «Залы»).");
+                return;
+            }
+            Console.WriteLine("Доступные залы:");
+            foreach (Hall hall in halls)
+            {
+                Console.WriteLine(hall);
+            }
+
+            Hall selectedHall = null;
+            while (selectedHall == null)
+            {
+                int hallId = InputHelper.ReadInt("Номер зала: ", 1, 999999);
+                selectedHall = hallManager.GetById(hallId);
+                if (selectedHall == null)
+                {
+                    Console.WriteLine("Зала с таким номером нет. Попробуй ещё раз.");
+                }
+            }
+
+            // Выбор вида сеанса — здесь рождается полиморфизм:
+            // в переменной типа Session окажется StandardSession или NightSession
+            Console.WriteLine("Вид сеанса:");
+            Console.WriteLine("1. Обычный (цена как задана)");
+            Console.WriteLine("2. Ночной (на 20% дешевле)");
+            int typeChoice = InputHelper.ReadInt("Выбери вид: ", 1, 2);
+
+            DateTime startTime = InputHelper.ReadDateTime("Дата и время сеанса (например, 25.12.2026 18:30): ");
+            decimal basePrice = InputHelper.ReadDecimal("Базовая цена билета (руб.): ", 1);
+
+            Session session;
+            if (typeChoice == 1)
+            {
+                session = new StandardSession();
+            }
+            else
+            {
+                session = new NightSession();
+            }
+
+            session.MovieId = selectedMovie.Id;
+            session.HallId = selectedHall.Id;
+            session.StartTime = startTime;
+            session.BasePrice = basePrice;
+
+            sessionManager.Add(session);
+
+            Console.WriteLine("Сеанс добавлен:");
+            Console.WriteLine(sessionManager.GetDisplayString(session));
+        }
+
+        static void FindSessionsByMovie(SessionManager sessionManager, MovieManager movieManager)
+        {
+            Console.WriteLine();
+            List<Movie> movies = movieManager.GetAll();
+            if (movies.Count == 0)
+            {
+                Console.WriteLine("Фильмов пока нет.");
+                return;
+            }
+            Console.WriteLine("По какому фильму искать сеансы?");
+            foreach (Movie movie in movies)
+            {
+                Console.WriteLine(movie);
+            }
+
+            Movie selectedMovie = null;
+            while (selectedMovie == null)
+            {
+                int movieId = InputHelper.ReadInt("Номер фильма: ", 1, 999999);
+                selectedMovie = movieManager.GetById(movieId);
+                if (selectedMovie == null)
+                {
+                    Console.WriteLine("Фильма с таким номером нет. Попробуй ещё раз.");
+                }
+            }
+
+            List<Session> sessions = sessionManager.SortByTime(sessionManager.GetByMovie(selectedMovie.Id));
+
+            Console.WriteLine();
+            if (sessions.Count == 0)
+            {
+                Console.WriteLine($"У фильма «{selectedMovie.Title}» сеансов пока нет.");
+                return;
+            }
+            Console.WriteLine($"Сеансы фильма «{selectedMovie.Title}»:");
+            foreach (Session session in sessions)
+            {
+                Console.WriteLine(sessionManager.GetDisplayString(session));
+            }
         }
     }
 }
