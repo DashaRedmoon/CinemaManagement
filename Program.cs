@@ -24,6 +24,7 @@ namespace CinemaManagement
             var movieManager = new MovieManager(data, storage);
             var hallManager = new HallManager(data, storage);
             var sessionManager = new SessionManager(data, storage);
+            var ticketManager = new TicketManager(data, storage);
 
             Console.WriteLine("=== Система управления кинотеатром ===");
             Console.WriteLine("Загружено из файла: фильмов " + data.Movies.Count
@@ -52,7 +53,7 @@ namespace CinemaManagement
                         HallsMenu(hallManager);
                         break;
                     case 3:
-                        SessionsMenu(sessionManager, movieManager, hallManager);
+                        SessionsMenu(sessionManager, movieManager, hallManager, ticketManager);
                         break;
                     case 4:
                         Console.WriteLine("Этот раздел появится в следующих шагах.");
@@ -183,7 +184,7 @@ namespace CinemaManagement
             Console.WriteLine("Зал добавлен! Всего мест: " + hall.TotalSeats);
         }
 
-        static void SessionsMenu(SessionManager sessionManager, MovieManager movieManager, HallManager hallManager)
+        static void SessionsMenu(SessionManager sessionManager, MovieManager movieManager, HallManager hallManager, TicketManager ticketManager)
         {
             while (true)
             {
@@ -192,8 +193,9 @@ namespace CinemaManagement
                 Console.WriteLine("1. Показать расписание");
                 Console.WriteLine("2. Добавить сеанс");
                 Console.WriteLine("3. Найти сеансы фильма");
+                Console.WriteLine("4. Схема мест сеанса");
                 Console.WriteLine("0. Назад");
-                int choice = InputHelper.ReadInt("Выбери действие: ", 0, 3);
+                int choice = InputHelper.ReadInt("Выбери действие: ", 0, 4);
 
                 if (choice == 0)
                 {
@@ -210,6 +212,10 @@ namespace CinemaManagement
                 else if (choice == 3)
                 {
                     FindSessionsByMovie(sessionManager, movieManager);
+                }
+                else if (choice == 4)
+                {
+                    ShowSeatMap(sessionManager, hallManager, ticketManager);
                 }
             }
         }
@@ -356,6 +362,43 @@ namespace CinemaManagement
             {
                 Console.WriteLine(sessionManager.GetDisplayString(session));
             }
+        }
+
+        static void ShowSeatMap(SessionManager sessionManager, HallManager hallManager, TicketManager ticketManager)
+        {
+            List<Session> sessions = sessionManager.GetSortedSchedule();
+            Console.WriteLine();
+            if (sessions.Count == 0)
+            {
+                Console.WriteLine("Сеансов пока нет — схема недоступна.");
+                return;
+            }
+
+            Console.WriteLine("Для какого сеанса показать схему мест?");
+            foreach (Session session in sessions)
+            {
+                Console.WriteLine(sessionManager.GetDisplayString(session));
+            }
+
+            Session selectedSession = null;
+            while (selectedSession == null)
+            {
+                int sessionId = InputHelper.ReadInt("Номер сеанса: ", 1, 999999);
+                selectedSession = sessionManager.GetById(sessionId);
+                if (selectedSession == null)
+                {
+                    Console.WriteLine("Сеанса с таким номером нет. Попробуй ещё раз.");
+                }
+            }
+
+            Hall hall = hallManager.GetById(selectedSession.HallId);
+            if (hall == null)
+            {
+                Console.WriteLine("Ошибка данных: зал этого сеанса не найден.");
+                return;
+            }
+
+            ticketManager.RenderSeatMap(selectedSession, hall);
         }
     }
 }
