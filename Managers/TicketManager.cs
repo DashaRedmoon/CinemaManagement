@@ -54,6 +54,63 @@ namespace CinemaManagement.Managers
             return false;
         }
 
+        // Покупка или бронь билета.
+        // Возвращает null, если место занято — тогда билет не создаётся.
+        public Ticket? Add(int sessionId, int row, int seat, decimal price, TicketStatus status, string buyerName)
+        {
+            // Последняя линия защиты: даже если интерфейс пропустил занятое место,
+            // менеджер сам не даст создать второй билет на одно место.
+            if (IsSeatTaken(sessionId, row, seat))
+            {
+                return null;
+            }
+
+            Ticket ticket = new Ticket();
+            ticket.Id = GetNextId();
+            ticket.SessionId = sessionId;
+            ticket.Row = row;
+            ticket.Seat = seat;
+            ticket.Price = price;
+            ticket.Status = status;
+            ticket.BuyerName = buyerName;
+            ticket.IssuedAt = DateTime.Now;
+
+            _data.Tickets.Add(ticket);
+            _storage.Save(_data);
+
+            return ticket;
+        }
+
+        // Выкуп брони: находим билет и меняем статус на «продан».
+        // Возвращает null, если брони с таким Id нет (или она уже выкуплена).
+        public Ticket? ConfirmBooking(int ticketId)
+        {
+            foreach (Ticket ticket in _data.Tickets)
+            {
+                if (ticket.Id == ticketId && ticket.Status == TicketStatus.Booked)
+                {
+                    ticket.Status = TicketStatus.Sold;
+                    _storage.Save(_data);
+                    return ticket;
+                }
+            }
+            return null;
+        }
+
+        // Возвращает максимальный из существующих Id + 1.
+        private int GetNextId()
+        {
+            int maxId = 0;
+            foreach (Ticket ticket in _data.Tickets)
+            {
+                if (ticket.Id > maxId)
+                {
+                    maxId = ticket.Id;
+                }
+            }
+            return maxId + 1;
+        }
+
         // Рисует схему зала: какие места свободны, какие заняты.
         public void RenderSeatMap(Session session, Hall hall)
         {

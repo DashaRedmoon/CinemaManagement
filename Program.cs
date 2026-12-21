@@ -56,7 +56,7 @@ namespace CinemaManagement
                         SessionsMenu(sessionManager, movieManager, hallManager, ticketManager);
                         break;
                     case 4:
-                        Console.WriteLine("Этот раздел появится в следующих шагах.");
+                        TicketsMenu(ticketManager, sessionManager, hallManager);
                         break;
                     case 0:
                         exit = true;
@@ -135,7 +135,7 @@ namespace CinemaManagement
                 Console.WriteLine("1. Показать все залы");
                 Console.WriteLine("2. Добавить зал");
                 Console.WriteLine("0. Назад");
-                int choice = InputHelper.ReadInt("Выбери действие: ", 0, 2);
+                int choice = InputHelper.ReadInt("Выберите действие: ", 0, 2);
 
                 if (choice == 0)
                 {
@@ -195,7 +195,7 @@ namespace CinemaManagement
                 Console.WriteLine("3. Найти сеансы фильма");
                 Console.WriteLine("4. Схема мест сеанса");
                 Console.WriteLine("0. Назад");
-                int choice = InputHelper.ReadInt("Выбери действие: ", 0, 4);
+                int choice = InputHelper.ReadInt("Выберите действие: ", 0, 4);
 
                 if (choice == 0)
                 {
@@ -257,14 +257,14 @@ namespace CinemaManagement
                 Console.WriteLine(movie);
             }
 
-            Movie selectedMovie = null;
+            Movie? selectedMovie = null;
             while (selectedMovie == null)
             {
                 int movieId = InputHelper.ReadInt("Номер фильма: ", 1, 999999);
                 selectedMovie = movieManager.GetById(movieId);
                 if (selectedMovie == null)
                 {
-                    Console.WriteLine("Фильма с таким номером нет. Попробуй ещё раз.");
+                    Console.WriteLine("Фильма с таким номером нет. Попробуйте ещё раз.");
                 }
             }
 
@@ -281,14 +281,14 @@ namespace CinemaManagement
                 Console.WriteLine(hall);
             }
 
-            Hall selectedHall = null;
+            Hall? selectedHall = null;
             while (selectedHall == null)
             {
                 int hallId = InputHelper.ReadInt("Номер зала: ", 1, 999999);
                 selectedHall = hallManager.GetById(hallId);
                 if (selectedHall == null)
                 {
-                    Console.WriteLine("Зала с таким номером нет. Попробуй ещё раз.");
+                    Console.WriteLine("Зала с таким номером нет. Попробуйте ещё раз.");
                 }
             }
 
@@ -297,7 +297,7 @@ namespace CinemaManagement
             Console.WriteLine("Вид сеанса:");
             Console.WriteLine("1. Обычный (цена как задана)");
             Console.WriteLine("2. Ночной (на 20% дешевле)");
-            int typeChoice = InputHelper.ReadInt("Выбери вид: ", 1, 2);
+            int typeChoice = InputHelper.ReadInt("Выберите вид: ", 1, 2);
 
             DateTime startTime = InputHelper.ReadDateTime("Дата и время сеанса (например, 25.12.2026 18:30): ");
             decimal basePrice = InputHelper.ReadDecimal("Базовая цена билета (руб.): ", 1);
@@ -338,14 +338,14 @@ namespace CinemaManagement
                 Console.WriteLine(movie);
             }
 
-            Movie selectedMovie = null;
+            Movie? selectedMovie = null;
             while (selectedMovie == null)
             {
                 int movieId = InputHelper.ReadInt("Номер фильма: ", 1, 999999);
                 selectedMovie = movieManager.GetById(movieId);
                 if (selectedMovie == null)
                 {
-                    Console.WriteLine("Фильма с таким номером нет. Попробуй ещё раз.");
+                    Console.WriteLine("Фильма с таким номером нет. Попробуйте ещё раз.");
                 }
             }
 
@@ -380,18 +380,18 @@ namespace CinemaManagement
                 Console.WriteLine(sessionManager.GetDisplayString(session));
             }
 
-            Session selectedSession = null;
+            Session? selectedSession = null;
             while (selectedSession == null)
             {
                 int sessionId = InputHelper.ReadInt("Номер сеанса: ", 1, 999999);
                 selectedSession = sessionManager.GetById(sessionId);
                 if (selectedSession == null)
                 {
-                    Console.WriteLine("Сеанса с таким номером нет. Попробуй ещё раз.");
+                    Console.WriteLine("Сеанса с таким номером нет. Попробуйте ещё раз.");
                 }
             }
 
-            Hall hall = hallManager.GetById(selectedSession.HallId);
+            Hall? hall = hallManager.GetById(selectedSession.HallId);
             if (hall == null)
             {
                 Console.WriteLine("Ошибка данных: зал этого сеанса не найден.");
@@ -399,6 +399,182 @@ namespace CinemaManagement
             }
 
             ticketManager.RenderSeatMap(selectedSession, hall);
+        }
+
+        static void TicketsMenu(TicketManager ticketManager, SessionManager sessionManager, HallManager hallManager)
+        {
+            while (true)
+            {
+                Console.WriteLine();
+                Console.WriteLine("--- Билеты ---");
+                Console.WriteLine("1. Купить билет");
+                Console.WriteLine("2. Забронировать билет");
+                Console.WriteLine("3. Выкупить бронь");
+                Console.WriteLine("4. Показать все билеты");
+                Console.WriteLine("0. Назад");
+                int choice = InputHelper.ReadInt("Выберите действие: ", 0, 4);
+
+                if (choice == 0)
+                {
+                    return;
+                }
+                else if (choice == 1)
+                {
+                    IssueTicket(ticketManager, sessionManager, hallManager, TicketStatus.Sold);
+                }
+                else if (choice == 2)
+                {
+                    IssueTicket(ticketManager, sessionManager, hallManager, TicketStatus.Booked);
+                }
+                else if (choice == 3)
+                {
+                    ConfirmBooking(ticketManager);
+                }
+                else if (choice == 4)
+                {
+                    ShowAllTickets(ticketManager);
+                }
+            }
+        }
+
+        // Общая процедура продажи и брони: различается только итоговый статус билета.
+        static void IssueTicket(TicketManager ticketManager, SessionManager sessionManager, HallManager hallManager, TicketStatus status)
+        {
+            Console.WriteLine();
+            if (status == TicketStatus.Sold)
+            {
+                Console.WriteLine("--- Продажа билета ---");
+            }
+            else
+            {
+                Console.WriteLine("--- Бронирование билета ---");
+            }
+
+            // Выбор сеанса из расписания
+            List<Session> sessions = sessionManager.GetSortedSchedule();
+            if (sessions.Count == 0)
+            {
+                Console.WriteLine("Сеансов пока нет — сначала создайте сеанс (раздел «Сеансы»).");
+                return;
+            }
+            Console.WriteLine("На какой сеанс билет?");
+            foreach (Session session in sessions)
+            {
+                Console.WriteLine(sessionManager.GetDisplayString(session));
+            }
+
+            Session? selectedSession = null;
+            while (selectedSession == null)
+            {
+                int sessionId = InputHelper.ReadInt("Номер сеанса: ", 1, 999999);
+                selectedSession = sessionManager.GetById(sessionId);
+                if (selectedSession == null)
+                {
+                    Console.WriteLine("Сеанса с таким номером нет. Попробуйте ещё раз.");
+                }
+            }
+
+            // Нужен зал, чтобы знать границы рядов и мест
+            Hall? hall = hallManager.GetById(selectedSession.HallId);
+            if (hall == null)
+            {
+                Console.WriteLine("Ошибка данных: зал этого сеанса не найден.");
+                return;
+            }
+
+            // Показываем схему мест перед выбором
+            ticketManager.RenderSeatMap(selectedSession, hall);
+
+            int row = InputHelper.ReadInt("Ряд (от 1 до " + hall.Rows + "): ", 1, hall.Rows);
+            int seat = InputHelper.ReadInt("Место (от 1 до " + hall.SeatsPerRow + "): ", 1, hall.SeatsPerRow);
+
+            // Проверка занятости — требование 5
+            if (ticketManager.IsSeatTaken(selectedSession.Id, row, seat))
+            {
+                Console.WriteLine("Это место уже занято! Выберите другое.");
+                return;
+            }
+
+            string buyerName = InputHelper.ReadNonEmptyString("Имя покупателя: ");
+
+            // Расчёт стоимости — требование 6: цену берём у сеанса,
+            // ночной сеанс сам даёт скидку 20% (полиморфизм GetTicketPrice).
+            decimal price = selectedSession.GetTicketPrice();
+
+            Ticket? ticket = ticketManager.Add(selectedSession.Id, row, seat, price, status, buyerName);
+            if (ticket == null)
+            {
+                Console.WriteLine("Место только что занято. Билет не выдан.");
+                return;
+            }
+
+            if (ticket.Status == TicketStatus.Sold)
+            {
+                Console.WriteLine("Билет продан!");
+            }
+            else
+            {
+                Console.WriteLine("Бронь оформлена!");
+            }
+            Console.WriteLine(ticket);
+        }
+
+        static void ConfirmBooking(TicketManager ticketManager)
+        {
+            Console.WriteLine();
+            Console.WriteLine("--- Выкуп брони ---");
+
+            // Показываем только активные брони
+            List<Ticket> bookings = new List<Ticket>();
+            foreach (Ticket ticket in ticketManager.GetAll())
+            {
+                if (ticket.Status == TicketStatus.Booked)
+                {
+                    bookings.Add(ticket);
+                }
+            }
+
+            if (bookings.Count == 0)
+            {
+                Console.WriteLine("Активных броней нет.");
+                return;
+            }
+
+            Console.WriteLine("Активные брони:");
+            foreach (Ticket booking in bookings)
+            {
+                Console.WriteLine(booking);
+            }
+
+            int ticketId = InputHelper.ReadInt("Номер брони: ", 1, 999999);
+            Ticket? confirmed = ticketManager.ConfirmBooking(ticketId);
+            if (confirmed == null)
+            {
+                Console.WriteLine("Брони с таким номером нет (или она уже выкуплена).");
+                return;
+            }
+
+            Console.WriteLine("Бронь выкуплена:");
+            Console.WriteLine(confirmed);
+        }
+
+        static void ShowAllTickets(TicketManager ticketManager)
+        {
+            List<Ticket> tickets = ticketManager.GetAll();
+
+            Console.WriteLine();
+            if (tickets.Count == 0)
+            {
+                Console.WriteLine("Билетов пока нет.");
+                return;
+            }
+
+            Console.WriteLine("Все билеты:");
+            foreach (Ticket ticket in tickets)
+            {
+                Console.WriteLine(ticket);
+            }
+            Console.WriteLine("Всего билетов: " + tickets.Count);
         }
     }
 }
