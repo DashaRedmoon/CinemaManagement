@@ -411,8 +411,9 @@ namespace CinemaManagement
                 Console.WriteLine("2. Забронировать билет");
                 Console.WriteLine("3. Выкупить бронь");
                 Console.WriteLine("4. Показать все билеты");
+                Console.WriteLine("5. Проданные билеты (выручка)");
                 Console.WriteLine("0. Назад");
-                int choice = InputHelper.ReadInt("Выберите действие: ", 0, 4);
+                int choice = InputHelper.ReadInt("Выберите действие: ", 0, 5);
 
                 if (choice == 0)
                 {
@@ -433,6 +434,10 @@ namespace CinemaManagement
                 else if (choice == 4)
                 {
                     ShowAllTickets(ticketManager);
+                }
+                else if (choice == 5)
+                {
+                    ShowSoldTickets(ticketManager);
                 }
             }
         }
@@ -488,7 +493,7 @@ namespace CinemaManagement
             int row = InputHelper.ReadInt("Ряд (от 1 до " + hall.Rows + "): ", 1, hall.Rows);
             int seat = InputHelper.ReadInt("Место (от 1 до " + hall.SeatsPerRow + "): ", 1, hall.SeatsPerRow);
 
-            // Проверка занятости — требование 5
+            // Проверка занятости
             if (ticketManager.IsSeatTaken(selectedSession.Id, row, seat))
             {
                 Console.WriteLine("Это место уже занято! Выберите другое.");
@@ -497,7 +502,7 @@ namespace CinemaManagement
 
             string buyerName = InputHelper.ReadNonEmptyString("Имя покупателя: ");
 
-            // Расчёт стоимости — требование 6: цену берём у сеанса,
+            // Расчёт стоимости: цену берём у сеанса,
             // ночной сеанс сам даёт скидку 20% (полиморфизм GetTicketPrice).
             decimal price = selectedSession.GetTicketPrice();
 
@@ -575,6 +580,42 @@ namespace CinemaManagement
                 Console.WriteLine(ticket);
             }
             Console.WriteLine("Всего билетов: " + tickets.Count);
+        }
+
+        static void ShowSoldTickets(TicketManager ticketManager)
+        {
+            // Собираем только проданные билеты (брони не считаются)
+            List<Ticket> sold = new List<Ticket>();
+            foreach (Ticket ticket in ticketManager.GetAll())
+            {
+                if (ticket.Status == TicketStatus.Sold)
+                {
+                    sold.Add(ticket);
+                }
+            }
+
+            Console.WriteLine();
+            if (sold.Count == 0)
+            {
+                Console.WriteLine("Проданных билетов пока нет.");
+                return;
+            }
+
+            Console.WriteLine("Проданные билеты:");
+            foreach (Ticket ticket in sold)
+            {
+                Console.WriteLine(ticket);
+            }
+
+            // Суммарная выручка по проданным билетам
+            decimal total = 0;
+            foreach (Ticket ticket in sold)
+            {
+                total = total + ticket.Price;
+            }
+
+            Console.WriteLine("Всего продано билетов: " + sold.Count);
+            Console.WriteLine("Общая выручка: " + total.ToString("0.##") + " руб.");
         }
     }
 }
